@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新大阪駅 混雑ナビ（WESTER-Killer）</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #58a6ff;
+            font-size: 26px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px rgba(88,166,255,0.3);
+        }
+        .subtitle {
+            font-size: 13px;
+            color: #8b949e;
+            margin-bottom: 25px;
+        }
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 16px;
+            padding: 20px;
+            width: 90%;
+            max-width: 450px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: transform 0.2s;
+        }
+        h3 {
+            margin-top: 0;
+            font-size: 16px;
+            color: #f0f6fc;
+            text-align: left;
+            border-left: 4px solid #58a6ff;
+            padding-left: 10px;
+        }
+        .status-box {
+            font-size: 18px;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            background: #21262d;
+            margin: 15px 0 0 0;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+        /* ⏱️ 時間表示用のスタイル */
+        .time-box {
+            font-size: 11px;
+            color: #8b949e;
+            text-align: right;
+            margin: 5px 0 15px 0;
+        }
+        .btn-container {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #fff;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        button:active { transform: scale(0.95); }
+        .btn-red { background: #da3633; }
+        .btn-orange { background: #d29922; }
+        .btn-green { background: #238636; }
+    </style>
+</head>
+<body>
+
+    <h1>🚄 新大阪駅 混雑ナビ</h1>
+    <div class="subtitle">【WESTER非公式】ユーザーのリポートで動く新大阪特化型アプリ</div>
+
+    <!-- ① みどりの窓口 -->
+    <div class="card">
+        <h3>① みどりの窓口（新幹線きっぷ売場）</h3>
+        <div id="window-status" class="status-box" style="color: #ff7b72;">⚠️ 激混み（2時間待ちレベル）</div>
+        <div id="window-time" class="time-box">更新：未確認</div>
+        <div class="btn-container">
+            <button class="btn-red" onclick="reportWindow('混雑')">🔴 激混み</button>
+            <button class="btn-orange" onclick="reportWindow('普通')">🟡 15分待ち</button>
+            <button class="btn-green" onclick="reportWindow('空いてる')">🟢 ガラガラ</button>
+        </div>
+    </div>
+
+    <!-- ② コインロッカー -->
+    <div class="card">
+        <h3>② 3階 改札周辺コインロッカー</h3>
+        <div id="locker-status" class="status-box" style="color: #ffa657;">⚠️ ほぼ満杯（空き残りわずか）</div>
+        <div id="locker-time" class="time-box">更新：未確認</div>
+        <div class="btn-container">
+            <button class="btn-red" onclick="reportLocker('満杯')">🔴 空きゼロ</button>
+            <button class="btn-orange" onclick="reportLocker('大型全滅')">🟡 大型満杯</button>
+            <button class="btn-green" onclick="reportLocker('余裕')">🟢 空き多数</button>
+        </div>
+    </div>
+
+    <!-- ③ タクシー・バス乗り場 -->
+    <div class="card">
+        <h3>③ 1階 タクシー・ロータリー乗り場</h3>
+        <div id="traffic-status" class="status-box" style="color: #56d364;">🟢 すぐ乗れます（並びなし）</div>
+        <div id="traffic-time" class="time-box">更新：未確認</div>
+        <div class="btn-container">
+            <button class="btn-red" onclick="reportTraffic('地獄')">🔴 大行列</button>
+            <button class="btn-orange" onclick="reportTraffic('普通')">🟡 10人前後</button>
+            <button class="btn-green" onclick="reportTraffic('快適')">🟢 すぐ乗れる</button>
+        </div>
+    </div>
+
+    <!-- 📜 タイムスタンプ機能付きJavaScript -->
+    <script>
+        // 🚀 画面が開いた瞬間に、保存されているデータと時間を読み込む
+        window.onload = function() {
+            if (localStorage.getItem('window')) updateWindowDOM(localStorage.getItem('window'));
+            if (localStorage.getItem('window-time')) document.getElementById('window-time').innerText = localStorage.getItem('window-time');
+            
+            if (localStorage.getItem('locker')) updateLockerDOM(localStorage.getItem('locker'));
+            if (localStorage.getItem('locker-time')) document.getElementById('locker-time').innerText = localStorage.getItem('locker-time');
+            
+            if (localStorage.getItem('traffic')) updateTrafficDOM(localStorage.getItem('traffic'));
+            if (localStorage.getItem('traffic-time')) document.getElementById('traffic-time').innerText = localStorage.getItem('traffic-time');
+        };
+
+        // ⏱️ 現在の「時:分:秒」を取得する魔法の関数
+        function getNowTime() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            return `更新：今日 ${h}:${m}:${s}（あなたリポート）`;
+        }
+
+        function reportWindow(type) {
+            const timeStr = getNowTime();
+            localStorage.setItem('window', type);
+            localStorage.setItem('window-time', timeStr); // 時間を記憶
+            updateWindowDOM(type);
+            document.getElementById('window-time').innerText = timeStr;
+        }
+        function updateWindowDOM(type) {
+            const status = document.getElementById("window-status");
+            if (type === '混雑') {
+                status.innerText = "🚨 激混み（リポート反映済）";
+                status.style.color = "#ff7b72";
+            } else if (type === '普通') {
+                status.innerText = "🟡 15分待ち（少し並びます）";
+                status.style.color = "#ffa657";
+            } else {
+                status.innerText = "🟢 ガラガラ（今がチャンス！）";
+                status.style.color = "#56d364";
+            }
+        }
+
+        function reportLocker(type) {
+            const timeStr = getNowTime();
+            localStorage.setItem('locker', type);
+            localStorage.setItem('locker-time', timeStr); // 時間を記憶
+            updateLockerDOM(type);
+            document.getElementById('locker-time').innerText = timeStr;
+        }
+        function updateLockerDOM(type) {
+            const status = document.getElementById("locker-status");
+            if (type === '満杯') {
+                status.innerText = "🚨 空きゼロ（完全に全滅）";
+                status.style.color = "#ff7b72";
+            } else if (type === '大型全滅') {
+                status.innerText = "⚠️ 大型満杯（小・中は空きあり）";
+                status.style.color = "#ffa657";
+            } else {
+                status.innerText = "🟢 空き多数（どこでも預けられます）";
+                status.style.color = "#56d364";
+            }
+        }
+
+        function reportTraffic(type) {
+            const timeStr = getNowTime();
+            localStorage.setItem('traffic', type);
+            localStorage.setItem('traffic-time', timeStr); // 時間を記憶
+            updateTrafficDOM(type);
+            document.getElementById('traffic-time').innerText = timeStr;
+        }
+        function updateTrafficDOM(type) {
+            const status = document.getElementById("traffic-status");
+            if (type === '地獄') {
+                status.innerText = "🚨 大行列（地下鉄を推奨！）";
+                status.style.color = "#ff7b72";
+            } else if (type === '普通') {
+                status.innerText = "🟡 10人前後（5分〜10分待ち）";
+                status.style.color = "#ffa657";
+            } else {
+                status.innerText = "🟢 すぐ乗れる（並びなし）";
+                status.style.color = "#56d364";
+            }
+        }
+    </script>
+</body>
+</html>
