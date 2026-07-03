@@ -3,214 +3,201 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>新大阪駅 混雑ナビ（WESTER-Killer）</title>
+    <title>Eki-Now (駅なう)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
-        body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: #0d1117;
-            color: #c9d1d9;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        h1 {
-            color: #58a6ff;
-            font-size: 26px;
-            margin-bottom: 5px;
-            text-shadow: 0 0 10px rgba(88,166,255,0.3);
-        }
-        .subtitle {
-            font-size: 13px;
-            color: #8b949e;
-            margin-bottom: 25px;
-        }
-        .card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 16px;
-            padding: 20px;
-            width: 90%;
-            max-width: 450px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-            transition: transform 0.2s;
-        }
-        h3 {
-            margin-top: 0;
-            font-size: 16px;
-            color: #f0f6fc;
-            text-align: left;
-            border-left: 4px solid #58a6ff;
-            padding-left: 10px;
-        }
-        .status-box {
-            font-size: 18px;
-            font-weight: bold;
-            padding: 12px;
-            border-radius: 8px;
-            background: #21262d;
-            margin: 15px 0 0 0;
-            text-align: center;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
-        }
-        /* ⏱️ 時間表示用のスタイル */
-        .time-box {
-            font-size: 11px;
-            color: #8b949e;
-            text-align: right;
-            margin: 5px 0 15px 0;
-        }
-        .btn-container {
-            display: flex;
-            gap: 10px;
-            justify-content: space-between;
-        }
-        button {
-            flex: 1;
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: bold;
-            cursor: pointer;
-            color: #fff;
-            transition: all 0.2s;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        button:active { transform: scale(0.95); }
-        .btn-red { background: #da3633; }
-        .btn-orange { background: #d29922; }
-        .btn-green { background: #238636; }
+        body { background-color: #121212; color: #E0E0E0; font-family: 'Helvetica Neue', Arial, sans-serif; }
     </style>
 </head>
-<body>
+<body class="p-4 flex flex-col items-center min-h-screen">
 
-    <h1>🚄 新大阪駅 混雑ナビ</h1>
-    <div class="subtitle">【WESTER非公式】ユーザーのリポートで動く新大阪特化型アプリ</div>
-
-    <!-- ① みどりの窓口 -->
-    <div class="card">
-        <h3>① みどりの窓口（新幹線きっぷ売場）</h3>
-        <div id="window-status" class="status-box" style="color: #ff7b72;">⚠️ 激混み（2時間待ちレベル）</div>
-        <div id="window-time" class="time-box">更新：未確認</div>
-        <div class="btn-container">
-            <button class="btn-red" onclick="reportWindow('混雑')">🔴 激混み</button>
-            <button class="btn-orange" onclick="reportWindow('普通')">🟡 15分待ち</button>
-            <button class="btn-green" onclick="reportWindow('空いてる')">🟢 ガラガラ</button>
+    <div id="auth-section" class="w-full max-w-md bg-[#1E1E1E] p-6 rounded-2xl shadow-xl mt-10">
+        <h2 class="text-2xl font-bold text-center text-amber-500 mb-6">Eki-Now にログイン</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">メールアドレス</label>
+                <input type="email" id="email-input" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-700 focus:outline-none focus:border-amber-500 text-white" placeholder="example@email.com">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">パスワード</label>
+                <input type="password" id="password-input" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-700 focus:outline-none focus:border-amber-500 text-white" placeholder="6文字以上">
+            </div>
+            <button id="login-btn" class="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold p-3 rounded-lg transition mt-2">ログイン</button>
+            <button id="signup-btn" class="w-full bg-transparent border border-amber-500 text-amber-500 hover:bg-amber-500 hover:text-black font-bold p-3 rounded-lg transition">新規アカウント作成</button>
+            <p id="auth-error" class="text-red-500 text-sm text-center mt-2 hidden"></p>
         </div>
     </div>
 
-    <!-- ② コインロッカー -->
-    <div class="card">
-        <h3>② 3階 改札周辺コインロッカー</h3>
-        <div id="locker-status" class="status-box" style="color: #ffa657;">⚠️ ほぼ満杯（空き残りわずか）</div>
-        <div id="locker-time" class="time-box">更新：未確認</div>
-        <div class="btn-container">
-            <button class="btn-red" onclick="reportLocker('満杯')">🔴 空きゼロ</button>
-            <button class="btn-orange" onclick="reportLocker('大型全滅')">🟡 大型満杯</button>
-            <button class="btn-green" onclick="reportLocker('余裕')">🟢 空き多数</button>
+    <div id="main-section" class="w-full max-w-md hidden space-y-6">
+        <div class="flex justify-between items-center bg-[#1E1E1E] p-4 rounded-xl shadow-md">
+            <div>
+                <h1 class="text-xl font-bold text-amber-500">Eki-Now</h1>
+                <p id="user-display" class="text-xs text-gray-400"></p>
+            </div>
+            <button id="logout-btn" class="text-xs bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white px-3 py-1.5 rounded-lg transition">ログアウト</button>
         </div>
-    </div>
 
-    <!-- ③ タクシー・バス乗り場 -->
-    <div class="card">
-        <h3>③ 1階 タクシー・ロータリー乗り場</h3>
-        <div id="traffic-status" class="status-box" style="color: #56d364;">🟢 すぐ乗れます（並びなし）</div>
-        <div id="traffic-time" class="time-box">更新：未確認</div>
-        <div class="btn-container">
-            <button class="btn-red" onclick="reportTraffic('地獄')">🔴 大行列</button>
-            <button class="btn-orange" onclick="reportTraffic('普通')">🟡 10人前後</button>
-            <button class="btn-green" onclick="reportTraffic('快適')">🟢 すぐ乗れる</button>
-        </div>
-    </div>
+        <h2 class="text-xl font-bold text-center text-amber-400">🚉 新大阪駅のリアルタイム状況</h2>
 
-    <!-- 📜 タイムスタンプ機能付きJavaScript -->
-    <script>
-        // 🚀 画面が開いた瞬間に、保存されているデータと時間を読み込む
-        window.onload = function() {
-            if (localStorage.getItem('window')) updateWindowDOM(localStorage.getItem('window'));
-            if (localStorage.getItem('window-time')) document.getElementById('window-time').innerText = localStorage.getItem('window-time');
+        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-green-950">
+            <h3 class="text-lg font-bold text-center mb-3">🟢 みどりの窓口 の混雑状況</h3>
             
-            if (localStorage.getItem('locker')) updateLockerDOM(localStorage.getItem('locker'));
-            if (localStorage.getItem('locker-time')) document.getElementById('locker-time').innerText = localStorage.getItem('locker-time');
+            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
+                <p id="status-ticket" class="text-lg font-bold text-green-400">データなし</p>
+                <p id="time-ticket" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="report('ticket', '🟢 空いている (待ちなし)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">空いてる</button>
+                <button onclick="report('ticket', '🟡 やや混雑 (15分待ち)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">やや混雑</button>
+                <button onclick="report('ticket', '🔴 大混雑 (30分以上待ち)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">大混雑</button>
+            </div>
+        </div>
+
+        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-blue-950">
+            <h3 class="text-lg font-bold text-center mb-3">🧳 コインロッカー の空き状況</h3>
             
-            if (localStorage.getItem('traffic')) updateTrafficDOM(localStorage.getItem('traffic'));
-            if (localStorage.getItem('traffic-time')) document.getElementById('traffic-time').innerText = localStorage.getItem('traffic-time');
+            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
+                <p id="status-locker" class="text-lg font-bold text-blue-400">データなし</p>
+                <p id="time-locker" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="report('locker', '🟢 空きあり (余裕あり)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">空きあり</button>
+                <button onclick="report('locker', '🟡 残りわずか (少なめ)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">残りわずか</button>
+                <button onclick="report('locker', '🔴 ほぼ満杯 (空きなし)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">ほぼ満杯</button>
+            </div>
+        </div>
+
+        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-orange-950">
+            <h3 class="text-lg font-bold text-center mb-3">🚉 駅ホーム の混雑・運行</h3>
+            
+            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
+                <p id="status-platform" class="text-lg font-bold text-orange-400">データなし</p>
+                <p id="time-platform" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="report('platform', '🟢 通常通り (混雑なし)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">通常通り</button>
+                <button onclick="report('platform', '🟡 人多め (乗車待ち列あり)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">人多め</button>
+                <button onclick="report('platform', '🔴 激混み (遅延・入場規制等)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">激混み</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // Firebaseの設定
+        const firebaseConfig = {
+            apiKey: "AIzaSyBFs2VOa83PNWSpgqz7eRXWQZuPsIB9Ynk",
+            authDomain: "eki-now-aaa2f.firebaseapp.com",
+            projectId: "eki-now-aaa2f",
+            storageBucket: "eki-now-aaa2f.firebasestorage.app",
+            messagingSenderId: "469558317132",
+            appId: "1:469558317132:web:d9d4db9dc14487f0f664e9"
         };
 
-        // ⏱️ 現在の「時:分:秒」を取得する魔法の関数
-        function getNowTime() {
-            const now = new Date();
-            const h = String(now.getHours()).padStart(2, '0');
-            const m = String(now.getMinutes()).padStart(2, '0');
-            const s = String(now.getSeconds()).padStart(2, '0');
-            return `更新：今日 ${h}:${m}:${s}（あなたリポート）`;
+        // Firebaseの起動
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // 画面の要素を取得
+        const authSection = document.getElementById('auth-section');
+        const mainSection = document.getElementById('main-section');
+        const emailInput = document.getElementById('email-input');
+        const passwordInput = document.getElementById('password-input');
+        const authError = document.getElementById('auth-error');
+        const userDisplay = document.getElementById('user-display');
+
+        // 🔐 1. 新規アカウント作成
+        document.getElementById('signup-btn').addEventListener('click', () => {
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            createUserWithEmailAndPassword(auth, email, password)
+                .then(() => { authError.classList.add('hidden'); })
+                .catch((error) => { showAuthError(error.message); });
+        });
+
+        // 🔓 2. ログイン
+        document.getElementById('login-btn').addEventListener('click', () => {
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => { authError.classList.add('hidden'); })
+                .catch((error) => { showAuthError(error.message); });
+        });
+
+        // 🚪 3. ログアウト
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth);
+        });
+
+        // 👀 4. ログイン状態の監視
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                authSection.classList.add('hidden');
+                mainSection.classList.remove('hidden');
+                userDisplay.innerText = `${user.email} でログイン中`;
+            } else {
+                authSection.classList.remove('hidden');
+                mainSection.classList.add('hidden');
+                emailInput.value = '';
+                passwordInput.value = '';
+            }
+        });
+
+        function showAuthError(message) {
+            authError.innerText = "エラー: " + message;
+            authError.classList.remove('hidden');
+        }
+    </script>
+
+    <script>
+        // カテゴリリスト
+        const categories = ['ticket', 'locker', 'platform'];
+
+        // 初期表示の設定（ローカルストレージから読み込み）
+        categories.forEach(cat => {
+            const savedStatus = localStorage.getItem(`status_${cat}`);
+            if (savedStatus) {
+                document.getElementById(`status-${cat}`).innerText = savedStatus;
+            }
+        });
+
+        // 報告処理用の共通関数
+        function report(category, status) {
+            const now = new Date().getTime();
+            localStorage.setItem(`status_${category}`, status);
+            localStorage.setItem(`time_${category}`, now);
+            
+            document.getElementById(`status-${category}`).innerText = status;
+            updateTimeForCategory(category);
         }
 
-        function reportWindow(type) {
-            const timeStr = getNowTime();
-            localStorage.setItem('window', type);
-            localStorage.setItem('window-time', timeStr); // 時間を記憶
-            updateWindowDOM(type);
-            document.getElementById('window-time').innerText = timeStr;
-        }
-        function updateWindowDOM(type) {
-            const status = document.getElementById("window-status");
-            if (type === '混雑') {
-                status.innerText = "🚨 激混み（リポート反映済）";
-                status.style.color = "#ff7b72";
-            } else if (type === '普通') {
-                status.innerText = "🟡 15分待ち（少し並びます）";
-                status.style.color = "#ffa657";
-            } else {
-                status.innerText = "🟢 ガラガラ（今がチャンス！）";
-                status.style.color = "#56d364";
-            }
+        // 時間更新用の共通関数
+        function updateTimeForCategory(category) {
+            const lastUpdateTime = localStorage.getItem(`time_${category}`);
+            if (!lastUpdateTime) return;
+
+            const now = new Date().getTime();
+            const diffMinutes = Math.floor((now - lastUpdateTime) / 60000);
+            const timeEl = document.getElementById(`time-${category}`);
+            
+            timeEl.innerText = diffMinutes === 0 ? "たった今更新" : `${diffMinutes}分前に更新`;
         }
 
-        function reportLocker(type) {
-            const timeStr = getNowTime();
-            localStorage.setItem('locker', type);
-            localStorage.setItem('locker-time', timeStr); // 時間を記憶
-            updateLockerDOM(type);
-            document.getElementById('locker-time').innerText = timeStr;
-        }
-        function updateLockerDOM(type) {
-            const status = document.getElementById("locker-status");
-            if (type === '満杯') {
-                status.innerText = "🚨 空きゼロ（完全に全滅）";
-                status.style.color = "#ff7b72";
-            } else if (type === '大型全滅') {
-                status.innerText = "⚠️ 大型満杯（小・中は空きあり）";
-                status.style.color = "#ffa657";
-            } else {
-                status.innerText = "🟢 空き多数（どこでも預けられます）";
-                status.style.color = "#56d364";
-            }
+        // すべてのカテゴリの時間を更新
+        function updateAllTimes() {
+            categories.forEach(cat => updateTimeForCategory(cat));
         }
 
-        function reportTraffic(type) {
-            const timeStr = getNowTime();
-            localStorage.setItem('traffic', type);
-            localStorage.setItem('traffic-time', timeStr); // 時間を記憶
-            updateTrafficDOM(type);
-            document.getElementById('traffic-time').innerText = timeStr;
-        }
-        function updateTrafficDOM(type) {
-            const status = document.getElementById("traffic-status");
-            if (type === '地獄') {
-                status.innerText = "🚨 大行列（地下鉄を推奨！）";
-                status.style.color = "#ff7b72";
-            } else if (type === '普通') {
-                status.innerText = "🟡 10人前後（5分〜10分待ち）";
-                status.style.color = "#ffa657";
-            } else {
-                status.innerText = "🟢 すぐ乗れる（並びなし）";
-                status.style.color = "#56d364";
-            }
-        }
+        // 10秒ごとに時間表示を更新
+        setInterval(updateAllTimes, 10000);
+        // 初回実行
+        updateAllTimes();
     </script>
 </body>
 </html>
