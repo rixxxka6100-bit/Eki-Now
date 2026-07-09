@@ -133,7 +133,7 @@
                     <div class="flex items-center justify-between gap-3 mb-4">
                         <div>
                             <h2 class="text-lg font-black text-[#004C97]">📝 状況を投稿</h2>
-                            <p class="text-xs text-slate-500 mt-1">駅・コメント・混雑状況をまとめて共有</p>
+                            <p class="text-xs text-slate-500 mt-1">駅・カテゴリ・コメント・混雑状況をまとめて共有</p>
                         </div>
                         <span class="text-[11px] rounded-full blue-pill px-2.5 py-1 font-black">大阪環状線</span>
                     </div>
@@ -150,6 +150,13 @@
                                 <option value="ticket">🎫 みどりの窓口</option>
                                 <option value="locker">🧳 コインロッカー</option>
                                 <option value="platform">🚉 駅ホーム</option>
+                                <option value="train">🚃 車内・列車</option>
+                                <option value="gate">🚪 改札口</option>
+                                <option value="passage">🚶 通路・乗り換え</option>
+                                <option value="restroom">🚻 トイレ</option>
+                                <option value="elevator">♿ エレベーター等</option>
+                                <option value="shop">🏪 駅ナカ・売店</option>
+                                <option value="bus_taxi">🚌 バス・タクシー</option>
                             </select>
                         </div>
 
@@ -193,41 +200,7 @@
                     </div>
                 </div>
 
-                <article class="w-card p-5 rounded-[1.75rem]">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-lg font-black text-slate-800">🎫 みどりの窓口</h3>
-                        <span class="text-xs text-slate-400">Ticket</span>
-                    </div>
-                    <div class="bg-green-50 p-4 rounded-2xl text-center border border-green-100">
-                        <p id="status-ticket" class="text-lg font-black text-green-700">データなし</p>
-                        <p id="time-ticket" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
-                        <p id="latest-comment-ticket" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
-                    </div>
-                </article>
-
-                <article class="w-card p-5 rounded-[1.75rem]">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-lg font-black text-slate-800">🧳 コインロッカー</h3>
-                        <span class="text-xs text-slate-400">Locker</span>
-                    </div>
-                    <div class="bg-blue-50 p-4 rounded-2xl text-center border border-blue-100">
-                        <p id="status-locker" class="text-lg font-black text-blue-700">データなし</p>
-                        <p id="time-locker" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
-                        <p id="latest-comment-locker" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
-                    </div>
-                </article>
-
-                <article class="w-card p-5 rounded-[1.75rem]">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-lg font-black text-slate-800">🚉 駅ホーム</h3>
-                        <span class="text-xs text-slate-400">Platform</span>
-                    </div>
-                    <div class="bg-orange-50 p-4 rounded-2xl text-center border border-orange-100">
-                        <p id="status-platform" class="text-lg font-black text-orange-700">データなし</p>
-                        <p id="time-platform" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
-                        <p id="latest-comment-platform" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
-                    </div>
-                </article>
+                <div id="latest-status-list" class="grid gap-4"></div>
             </section>
 
             <!-- タイムラインビュー -->
@@ -424,11 +397,18 @@
         let unsubscribeUserReports = null;
         let unsubscribeFeedReports = null;
 
-        const categories = ['ticket', 'locker', 'platform'];
+        const categories = ['ticket', 'locker', 'platform', 'train', 'gate', 'passage', 'restroom', 'elevator', 'shop', 'bus_taxi'];
         const categoryMeta = {
-            ticket: { label: 'みどりの窓口', icon: '🎫', colorClass: 'text-green-700', bgClass: 'bg-green-50', borderClass: 'border-green-100' },
-            locker: { label: 'コインロッカー', icon: '🧳', colorClass: 'text-blue-700', bgClass: 'bg-blue-50', borderClass: 'border-blue-100' },
-            platform: { label: '駅ホーム', icon: '🚉', colorClass: 'text-orange-700', bgClass: 'bg-orange-50', borderClass: 'border-orange-100' }
+            ticket: { label: 'みどりの窓口', short: 'Ticket', icon: '🎫', colorClass: 'text-green-700', bgClass: 'bg-green-50', borderClass: 'border-green-100' },
+            locker: { label: 'コインロッカー', short: 'Locker', icon: '🧳', colorClass: 'text-blue-700', bgClass: 'bg-blue-50', borderClass: 'border-blue-100' },
+            platform: { label: '駅ホーム', short: 'Platform', icon: '🚉', colorClass: 'text-orange-700', bgClass: 'bg-orange-50', borderClass: 'border-orange-100' },
+            train: { label: '車内・列車', short: 'Train', icon: '🚃', colorClass: 'text-indigo-700', bgClass: 'bg-indigo-50', borderClass: 'border-indigo-100' },
+            gate: { label: '改札口', short: 'Gate', icon: '🚪', colorClass: 'text-sky-700', bgClass: 'bg-sky-50', borderClass: 'border-sky-100' },
+            passage: { label: '通路・乗り換え', short: 'Transfer', icon: '🚶', colorClass: 'text-cyan-700', bgClass: 'bg-cyan-50', borderClass: 'border-cyan-100' },
+            restroom: { label: 'トイレ', short: 'Restroom', icon: '🚻', colorClass: 'text-teal-700', bgClass: 'bg-teal-50', borderClass: 'border-teal-100' },
+            elevator: { label: 'エレベーター等', short: 'Barrier-free', icon: '♿', colorClass: 'text-purple-700', bgClass: 'bg-purple-50', borderClass: 'border-purple-100' },
+            shop: { label: '駅ナカ・売店', short: 'Shop', icon: '🏪', colorClass: 'text-amber-700', bgClass: 'bg-amber-50', borderClass: 'border-amber-100' },
+            bus_taxi: { label: 'バス・タクシー', short: 'Bus / Taxi', icon: '🚌', colorClass: 'text-rose-700', bgClass: 'bg-rose-50', borderClass: 'border-rose-100' }
         };
         const statusChoices = {
             ticket: [
@@ -445,6 +425,41 @@
                 { label: '通常通り', value: '🟢 通常通り (混雑なし)', className: 'bg-green-600 hover:bg-green-500' },
                 { label: '人多め', value: '🟡 人多め (乗車待ち列あり)', className: 'bg-yellow-500 hover:bg-yellow-400' },
                 { label: '激混み', value: '🔴 激混み (遅延・入場規制等)', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            train: [
+                { label: '座れる', value: '🟢 座れる・車内に余裕あり', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '立ち多め', value: '🟡 立ち客多め・やや混雑', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '満員/遅延', value: '🔴 満員・遅延や乗りづらさあり', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            gate: [
+                { label: 'スムーズ', value: '🟢 改札はスムーズ', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '列あり', value: '🟡 改札前に少し列あり', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '詰まり気味', value: '🔴 改札付近がかなり詰まり気味', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            passage: [
+                { label: '歩きやすい', value: '🟢 通路は歩きやすい', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '人多め', value: '🟡 乗り換え通路が人多め', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '混雑大', value: '🔴 通路・階段がかなり混雑', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            restroom: [
+                { label: '空いてる', value: '🟢 トイレは空いている', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '少し待ち', value: '🟡 少し待ちあり', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '長い列', value: '🔴 長い列・かなり混雑', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            elevator: [
+                { label: '利用可', value: '🟢 エレベーター等は利用しやすい', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '待ちあり', value: '🟡 待ち時間あり', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '停止/混雑', value: '🔴 停止・混雑・利用しづらい', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            shop: [
+                { label: '空いてる', value: '🟢 駅ナカ・売店は空いている', className: 'bg-green-600 hover:bg-green-500' },
+                { label: 'レジ待ち', value: '🟡 レジ待ち・少し混雑', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '混雑', value: '🔴 店内・レジがかなり混雑', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            bus_taxi: [
+                { label: 'スムーズ', value: '🟢 乗り場はスムーズ', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '待ちあり', value: '🟡 少し待ちあり', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '混雑/長蛇', value: '🔴 長い列・かなり待ちそう', className: 'bg-red-600 hover:bg-red-500' }
             ]
         };
 
@@ -661,7 +676,7 @@
                 return;
             }
             if (!selectedStatus) {
-                showAppMessage('混雑状況を選んでください。', 'error');
+                showAppMessage('状況を選んでください。', 'error');
                 return;
             }
             if (!comment) {
@@ -715,7 +730,7 @@
                     setDoc(doc(db, 'stations', selectedStation.id, 'statuses', category), latestStatusData)
                 ]);
 
-                showAppMessage(`${selectedStation.name}のコメント・混雑状況を投稿しました！`, 'success');
+                showAppMessage(`${selectedStation.name}のコメント・状況を投稿しました！`, 'success');
                 resetComposer({ keepCategory: true });
                 feedStationFilter.value = selectedStation.id;
                 switchView('feed');
@@ -742,45 +757,44 @@
             renderComposerStatusOptions();
         }
 
-        function renderLatestStatuses() {
+        function renderLatestStatuses(mode = '') {
             const selectedStation = getStationById(selectedStationId);
             document.getElementById('latest-station-title').innerText = `🚉 ${selectedStation?.name || '選択中の駅'}の最新状況`;
+
+            const latestStatusList = document.getElementById('latest-status-list');
+            latestStatusList.innerHTML = '';
+
             categories.forEach((cat) => {
+                const meta = categoryMeta[cat];
                 const statusData = latestStatuses[cat];
-                const statusEl = document.getElementById(`status-${cat}`);
-                const timeEl = document.getElementById(`time-${cat}`);
-                const commentEl = document.getElementById(`latest-comment-${cat}`);
+                const statusText = statusData?.status || 'データなし';
+                const timeText = statusData
+                    ? `${formatRelativeTime(statusData.updatedAtMs || statusData.createdAtMs)}に更新`
+                    : (mode === 'loading' ? 'Firestoreから読み込み中...' : 'まだ投稿がありません');
+                const commentHtml = statusData?.comment
+                    ? `<p class="text-xs text-slate-600 mt-3 text-left leading-relaxed">💬 ${escapeHTML(statusData.comment)}</p>`
+                    : '';
 
-                if (!statusData) {
-                    statusEl.innerText = 'データなし';
-                    timeEl.innerText = 'まだ投稿がありません';
-                    commentEl.innerText = '';
-                    commentEl.classList.add('hidden');
-                    return;
-                }
-
-                statusEl.innerText = statusData.status || 'データなし';
-                timeEl.innerText = `${formatRelativeTime(statusData.updatedAtMs || statusData.createdAtMs)}に更新`;
-
-                if (statusData.comment) {
-                    commentEl.innerText = `💬 ${statusData.comment}`;
-                    commentEl.classList.remove('hidden');
-                } else {
-                    commentEl.innerText = '';
-                    commentEl.classList.add('hidden');
-                }
+                const article = document.createElement('article');
+                article.className = 'w-card p-5 rounded-[1.75rem]';
+                article.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-black text-slate-800">${escapeHTML(meta.icon)} ${escapeHTML(meta.label)}</h3>
+                        <span class="text-xs text-slate-400">${escapeHTML(meta.short)}</span>
+                    </div>
+                    <div class="${meta.bgClass} p-4 rounded-2xl text-center border ${meta.borderClass}">
+                        <p class="text-lg font-black ${meta.colorClass}">${escapeHTML(statusText)}</p>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHTML(timeText)}</p>
+                        ${commentHtml}
+                    </div>
+                `;
+                latestStatusList.appendChild(article);
             });
         }
 
         function resetLatestStatusView() {
-            const selectedStation = getStationById(selectedStationId);
-            document.getElementById('latest-station-title').innerText = `🚉 ${selectedStation?.name || '選択中の駅'}の最新状況`;
-            categories.forEach((cat) => {
-                document.getElementById(`status-${cat}`).innerText = 'データなし';
-                document.getElementById(`time-${cat}`).innerText = 'Firestoreから読み込み中...';
-                document.getElementById(`latest-comment-${cat}`).innerText = '';
-                document.getElementById(`latest-comment-${cat}`).classList.add('hidden');
-            });
+            latestStatuses = {};
+            renderLatestStatuses('loading');
         }
 
         function renderMyPage() {
