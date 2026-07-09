@@ -6,89 +6,346 @@
     <title>Eki-Now (駅なう)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
-        body { background-color: #121212; color: #E0E0E0; font-family: 'Helvetica Neue', Arial, sans-serif; }
+        :root {
+            color-scheme: light;
+            --w-blue: #0072BC;
+            --w-blue-dark: #004C97;
+            --w-orange: #F58220;
+            --w-orange-dark: #E26000;
+            --w-ink: #102033;
+            --w-soft: #F4F8FC;
+        }
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(0, 114, 188, 0.18), transparent 26rem),
+                radial-gradient(circle at bottom right, rgba(245, 130, 32, 0.18), transparent 24rem),
+                linear-gradient(180deg, #F7FBFF 0%, #EEF5FB 48%, #FFFFFF 100%);
+            color: var(--w-ink);
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .w-card {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(0, 76, 151, 0.10);
+            box-shadow: 0 18px 46px rgba(0, 76, 151, 0.10);
+            backdrop-filter: blur(16px);
+        }
+        .w-header {
+            background:
+                linear-gradient(135deg, rgba(0, 114, 188, 0.98), rgba(0, 76, 151, 0.98));
+            color: white;
+            box-shadow: 0 20px 52px rgba(0, 76, 151, 0.22);
+        }
+        .loop-line {
+            height: 5px;
+            background: linear-gradient(90deg, var(--w-orange), #FFB000, var(--w-orange));
+        }
+        .tab-active {
+            background: linear-gradient(135deg, var(--w-orange), var(--w-orange-dark));
+            color: white;
+            box-shadow: 0 8px 18px rgba(245, 130, 32, 0.26);
+        }
+        .tab-inactive { background: rgba(0, 76, 151, 0.08); color: var(--w-blue-dark); }
+        .tab-inactive:hover { background: rgba(0, 114, 188, 0.14); }
+        .status-selected, .emoji-selected {
+            outline: 3px solid var(--w-orange);
+            outline-offset: 2px;
+            transform: translateY(-1px);
+        }
+        .station-select, .w-input {
+            background: #F8FBFF;
+            border: 1px solid rgba(0, 76, 151, 0.18);
+            color: var(--w-ink);
+        }
+        .station-select:focus, .w-input:focus {
+            outline: none;
+            border-color: var(--w-blue);
+            box-shadow: 0 0 0 4px rgba(0, 114, 188, 0.10);
+        }
+        .primary-btn {
+            background: linear-gradient(135deg, var(--w-orange), var(--w-orange-dark));
+            color: white;
+            box-shadow: 0 12px 28px rgba(245, 130, 32, 0.28);
+        }
+        .primary-btn:hover { filter: brightness(1.04); }
+        .blue-pill { background: rgba(0, 114, 188, 0.10); color: var(--w-blue-dark); border: 1px solid rgba(0, 114, 188, 0.16); }
+        .orange-pill { background: rgba(245, 130, 32, 0.12); color: #A54400; border: 1px solid rgba(245, 130, 32, 0.20); }
     </style>
 </head>
-<body class="p-4 flex flex-col items-center min-h-screen">
+<body class="px-4 py-5 flex justify-center">
+    <div class="w-full max-w-md pb-8">
+        <!-- ログイン画面 -->
+        <section id="auth-section" class="w-card mt-8 rounded-[2rem] overflow-hidden">
+            <div class="loop-line"></div>
+            <div class="p-6">
+                <div class="text-center mb-7">
+                    <p class="inline-flex items-center gap-2 rounded-full orange-pill px-3 py-1 text-xs font-black mb-4">
+                        🟠 大阪環状線 リアルタイム共有
+                    </p>
+                    <h1 class="text-4xl font-black tracking-tight text-[#004C97]">Eki-Now</h1>
+                    <p class="text-sm text-slate-500 mt-2">駅の「今」を、みんなでやさしく共有</p>
+                </div>
 
-    <div id="auth-section" class="w-full max-w-md bg-[#1E1E1E] p-6 rounded-2xl shadow-xl mt-10">
-        <h2 class="text-2xl font-bold text-center text-amber-500 mb-6">Eki-Now にログイン</h2>
-        <div class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium mb-1">メールアドレス</label>
-                <input type="email" id="email-input" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-700 focus:outline-none focus:border-amber-500 text-white" placeholder="example@email.com">
+                <div class="space-y-4">
+                    <button id="google-login-btn" class="w-full bg-white hover:bg-slate-50 text-slate-900 font-black p-3.5 rounded-2xl transition shadow-lg border border-slate-200 flex items-center justify-center gap-3">
+                        <span class="grid place-items-center w-7 h-7 rounded-full bg-white border border-slate-200 text-lg">G</span>
+                        <span>Googleアカウントでログイン</span>
+                    </button>
+
+                    <div class="rounded-2xl bg-[#F8FBFF] border border-blue-100 px-4 py-3">
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            大阪環状線の駅を選んで、コメントと混雑状況を投稿できます。プロフィールはニックネームと絵文字アイコンで設定できます。写真投稿は今後実装予定です。
+                        </p>
+                    </div>
+
+                    <p id="auth-error" class="text-red-500 text-sm text-center mt-2 hidden font-bold"></p>
+                </div>
             </div>
-            <div>
-                <label class="block text-sm font-medium mb-1">パスワード</label>
-                <input type="password" id="password-input" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-700 focus:outline-none focus:border-amber-500 text-white" placeholder="6文字以上">
-            </div>
-            <button id="login-btn" class="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold p-3 rounded-lg transition mt-2">ログイン</button>
-            <button id="signup-btn" class="w-full bg-transparent border border-amber-500 text-amber-500 hover:bg-amber-500 hover:text-black font-bold p-3 rounded-lg transition">新規アカウント作成</button>
-            <p id="auth-error" class="text-red-500 text-sm text-center mt-2 hidden"></p>
-        </div>
-    </div>
+        </section>
 
-    <div id="main-section" class="w-full max-w-md hidden space-y-6">
-        <div class="flex justify-between items-center bg-[#1E1E1E] p-4 rounded-xl shadow-md">
-            <div>
-                <h1 class="text-xl font-bold text-amber-500">Eki-Now</h1>
-                <p id="user-display" class="text-xs text-gray-400"></p>
-            </div>
-            <button id="logout-btn" class="text-xs bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white px-3 py-1.5 rounded-lg transition">ログアウト</button>
-        </div>
+        <!-- メイン画面 -->
+        <main id="main-section" class="hidden space-y-5">
+            <header class="w-header rounded-[1.75rem] overflow-hidden">
+                <div class="loop-line"></div>
+                <div class="p-4">
+                    <div class="flex justify-between items-start gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs text-orange-100 font-black">Eki-Now</p>
+                            <h1 class="text-2xl font-black leading-tight">大阪環状線</h1>
+                            <p id="user-display" class="text-xs text-blue-100 mt-1 truncate"></p>
+                        </div>
+                        <button id="logout-btn" class="shrink-0 text-xs bg-white/12 hover:bg-white/20 text-white px-3 py-2 rounded-xl transition font-black border border-white/20">ログアウト</button>
+                    </div>
 
-        <h2 class="text-xl font-bold text-center text-amber-400">🚉 新大阪駅のリアルタイム状況</h2>
+                    <nav class="grid grid-cols-3 gap-2 mt-4 rounded-2xl bg-white/12 p-1">
+                        <button id="post-tab" class="tab-active rounded-xl py-2.5 text-sm font-black transition">✍️ 投稿</button>
+                        <button id="feed-tab" class="tab-inactive rounded-xl py-2.5 text-sm font-black transition">💬 タイムライン</button>
+                        <button id="mypage-tab" class="tab-inactive rounded-xl py-2.5 text-sm font-black transition">👤 マイページ</button>
+                    </nav>
 
-        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-green-950">
-            <h3 class="text-lg font-bold text-center mb-3">🟢 みどりの窓口 の混雑状況</h3>
-            
-            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
-                <p id="status-ticket" class="text-lg font-bold text-green-400">データなし</p>
-                <p id="time-ticket" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
-            </div>
+                    <p id="app-message" class="hidden mt-3 text-xs rounded-2xl px-3 py-2 font-bold"></p>
+                </div>
+            </header>
 
-            <div class="grid grid-cols-3 gap-2">
-                <button onclick="report('ticket', '🟢 空いている (待ちなし)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">空いてる</button>
-                <button onclick="report('ticket', '🟡 やや混雑 (15分待ち)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">やや混雑</button>
-                <button onclick="report('ticket', '🔴 大混雑 (30分以上待ち)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">大混雑</button>
-            </div>
-        </div>
+            <!-- 投稿ビュー -->
+            <section id="post-view" class="space-y-4">
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-[#004C97]">📝 状況を投稿</h2>
+                            <p class="text-xs text-slate-500 mt-1">駅・コメント・混雑状況をまとめて共有</p>
+                        </div>
+                        <span class="text-[11px] rounded-full blue-pill px-2.5 py-1 font-black">大阪環状線</span>
+                    </div>
 
-        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-blue-950">
-            <h3 class="text-lg font-bold text-center mb-3">🧳 コインロッカー の空き状況</h3>
-            
-            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
-                <p id="status-locker" class="text-lg font-bold text-blue-400">データなし</p>
-                <p id="time-locker" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
-            </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-black text-slate-600 mb-2">投稿する駅</label>
+                            <select id="post-station" class="station-select w-full rounded-2xl px-4 py-3 text-sm font-bold"></select>
+                        </div>
 
-            <div class="grid grid-cols-3 gap-2">
-                <button onclick="report('locker', '🟢 空きあり (余裕あり)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">空きあり</button>
-                <button onclick="report('locker', '🟡 残りわずか (少なめ)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">残りわずか</button>
-                <button onclick="report('locker', '🔴 ほぼ満杯 (空きなし)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">ほぼ満杯</button>
-            </div>
-        </div>
+                        <div>
+                            <label class="block text-xs font-black text-slate-600 mb-2">投稿カテゴリ</label>
+                            <select id="post-category" class="station-select w-full rounded-2xl px-4 py-3 text-sm font-bold">
+                                <option value="ticket">🎫 みどりの窓口</option>
+                                <option value="locker">🧳 コインロッカー</option>
+                                <option value="platform">🚉 駅ホーム</option>
+                            </select>
+                        </div>
 
-        <div class="bg-[#1E1E1E] p-5 rounded-2xl shadow-xl border border-orange-950">
-            <h3 class="text-lg font-bold text-center mb-3">🚉 駅ホーム の混雑・運行</h3>
-            
-            <div class="bg-[#2D2D2D] p-3 rounded-xl text-center mb-4">
-                <p id="status-platform" class="text-lg font-bold text-orange-400">データなし</p>
-                <p id="time-platform" class="text-xs text-gray-500 mt-0.5">--分前に更新</p>
-            </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-black text-slate-600">混雑状況</label>
+                                <span id="selected-status-label" class="text-[11px] text-orange-600 font-black">未選択</span>
+                            </div>
+                            <div id="status-options" class="grid grid-cols-3 gap-2"></div>
+                        </div>
 
-            <div class="grid grid-cols-3 gap-2">
-                <button onclick="report('platform', '🟢 通常通り (混雑なし)')" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">通常通り</button>
-                <button onclick="report('platform', '🟡 人多め (乗車待ち列あり)')" class="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">人多め</button>
-                <button onclick="report('platform', '🔴 激混み (遅延・入場規制等)')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-1 rounded-xl transition">激混み</button>
-            </div>
-        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-black text-slate-600">コメント</label>
+                                <span id="comment-count" class="text-[11px] text-slate-400">0/160</span>
+                            </div>
+                            <textarea id="comment-input" maxlength="160" rows="4" class="w-input w-full rounded-2xl px-4 py-3 text-sm placeholder:text-slate-400 resize-none" placeholder="例：ホームがかなり混んでいます。大阪方面は早めに移動した方がよさそう。"></textarea>
+                        </div>
 
+                        <div>
+                            <label class="block text-xs font-black text-slate-600 mb-2">写真</label>
+                            <div class="rounded-2xl border border-dashed border-blue-200 bg-blue-50/60 p-4 text-center">
+                                <p class="text-3xl mb-2">📷</p>
+                                <p class="text-sm font-black text-[#004C97]">写真投稿は今後実装予定</p>
+                                <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">今はFirestoreだけで安全に動く、コメント投稿型にしています。</p>
+                                <button type="button" disabled class="mt-3 w-full bg-white text-slate-400 font-black py-3 rounded-2xl cursor-not-allowed text-sm border border-blue-100">写真を選ぶ（準備中）</button>
+                            </div>
+                        </div>
+
+                        <button id="submit-report-btn" class="primary-btn w-full font-black py-3.5 rounded-2xl transition">投稿する</button>
+                    </div>
+                </div>
+
+                <div class="w-card rounded-[1.75rem] p-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 id="latest-station-title" class="text-lg font-black text-[#004C97]">🚉 大阪駅の最新状況</h2>
+                            <p class="text-xs text-slate-500 mt-1">選択中の駅の最新状況をリアルタイム取得</p>
+                        </div>
+                        <span class="text-[11px] rounded-full bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 font-black">Live</span>
+                    </div>
+                </div>
+
+                <article class="w-card p-5 rounded-[1.75rem]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-black text-slate-800">🎫 みどりの窓口</h3>
+                        <span class="text-xs text-slate-400">Ticket</span>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-2xl text-center border border-green-100">
+                        <p id="status-ticket" class="text-lg font-black text-green-700">データなし</p>
+                        <p id="time-ticket" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
+                        <p id="latest-comment-ticket" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
+                    </div>
+                </article>
+
+                <article class="w-card p-5 rounded-[1.75rem]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-black text-slate-800">🧳 コインロッカー</h3>
+                        <span class="text-xs text-slate-400">Locker</span>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-2xl text-center border border-blue-100">
+                        <p id="status-locker" class="text-lg font-black text-blue-700">データなし</p>
+                        <p id="time-locker" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
+                        <p id="latest-comment-locker" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
+                    </div>
+                </article>
+
+                <article class="w-card p-5 rounded-[1.75rem]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-black text-slate-800">🚉 駅ホーム</h3>
+                        <span class="text-xs text-slate-400">Platform</span>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-2xl text-center border border-orange-100">
+                        <p id="status-platform" class="text-lg font-black text-orange-700">データなし</p>
+                        <p id="time-platform" class="text-xs text-slate-500 mt-1">Firestoreから読み込み中...</p>
+                        <p id="latest-comment-platform" class="hidden text-xs text-slate-600 mt-3 text-left leading-relaxed"></p>
+                    </div>
+                </article>
+            </section>
+
+            <!-- タイムラインビュー -->
+            <section id="feed-view" class="hidden space-y-4">
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-black text-[#004C97]">💬 みんなの投稿</h2>
+                            <p class="text-xs text-slate-500 mt-1">大阪環状線の投稿をX風に表示</p>
+                        </div>
+                        <span class="text-[11px] rounded-full orange-pill px-2.5 py-1 font-black">最新30件</span>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-xs font-black text-slate-600 mb-2">表示する駅</label>
+                        <select id="feed-station-filter" class="station-select w-full rounded-2xl px-4 py-3 text-sm font-bold"></select>
+                    </div>
+                </div>
+                <div id="feed-list" class="space-y-3"></div>
+            </section>
+
+            <!-- マイページビュー -->
+            <section id="mypage-view" class="hidden space-y-4">
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex items-center gap-3">
+                        <div id="mypage-avatar" class="w-14 h-14 rounded-2xl bg-orange-100 grid place-items-center text-3xl border border-orange-200">🚉</div>
+                        <div class="min-w-0">
+                            <h2 class="text-xl font-black text-[#004C97]">マイページ</h2>
+                            <p id="mypage-email" class="text-xs text-slate-500 break-all"></p>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 rounded-2xl bg-blue-50/70 border border-blue-100 p-3">
+                        <label class="block text-xs font-black text-slate-600 mb-2">表示ニックネーム</label>
+                        <div class="flex gap-2">
+                            <input id="nickname-input" maxlength="20" class="w-input min-w-0 flex-1 rounded-2xl px-4 py-3 text-sm placeholder:text-slate-400" placeholder="例：りつか">
+                            <button id="save-profile-btn" class="primary-btn shrink-0 font-black px-4 rounded-2xl transition text-sm">保存</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-2">投稿者名としてタイムラインに表示されます。</p>
+                    </div>
+
+                    <div class="mt-4 rounded-2xl bg-orange-50/70 border border-orange-100 p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-black text-slate-600">絵文字アイコン</label>
+                            <span id="selected-emoji-label" class="text-[11px] text-orange-600 font-black">🚉</span>
+                        </div>
+                        <div id="emoji-options" class="grid grid-cols-6 gap-2"></div>
+                        <p id="profile-message" class="hidden text-[11px] mt-2 font-black"></p>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mt-5">
+                        <div class="bg-white rounded-2xl p-3 text-center border border-blue-100">
+                            <p id="total-posts" class="text-2xl font-black text-[#004C97]">0</p>
+                            <p class="text-[11px] text-slate-500 mt-1">総投稿</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-3 text-center border border-green-100">
+                            <p id="today-posts" class="text-2xl font-black text-green-700">0</p>
+                            <p class="text-[11px] text-slate-500 mt-1">今日</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-3 text-center border border-orange-100">
+                            <p id="last-post" class="text-sm font-black text-orange-700 pt-1">なし</p>
+                            <p class="text-[11px] text-slate-500 mt-1">最終投稿</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-black text-[#004C97]">📊 投稿カテゴリ</h3>
+                        <span class="text-xs text-slate-400">Firestoreから取得</span>
+                    </div>
+                    <div id="category-breakdown" class="space-y-2"></div>
+                </div>
+
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-black text-[#004C97]">🚉 よく投稿した駅</h3>
+                        <span class="text-xs text-slate-400">上位5駅</span>
+                    </div>
+                    <div id="station-breakdown" class="space-y-2"></div>
+                </div>
+
+                <div class="w-card rounded-[1.75rem] p-5">
+                    <div class="flex justify-between items-center gap-3 mb-4">
+                        <div>
+                            <h3 class="font-black text-[#004C97]">📝 自分の投稿履歴</h3>
+                            <p class="text-xs text-slate-500 mt-1">自分の投稿だけが表示されます</p>
+                        </div>
+                        <button id="clear-history-btn" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-xl transition font-black border border-red-100">履歴削除</button>
+                    </div>
+                    <div id="history-list" class="space-y-3"></div>
+                </div>
+            </section>
+        </main>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            addDoc,
+            setDoc,
+            getDoc,
+            getDocs,
+            query,
+            where,
+            onSnapshot,
+            serverTimestamp,
+            deleteDoc
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // Firebaseの設定
         const firebaseConfig = {
@@ -100,104 +357,820 @@
             appId: "1:469558317132:web:d9d4db9dc14487f0f664e9"
         };
 
-        // Firebaseの起動
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
 
-        // 画面の要素を取得
         const authSection = document.getElementById('auth-section');
         const mainSection = document.getElementById('main-section');
-        const emailInput = document.getElementById('email-input');
-        const passwordInput = document.getElementById('password-input');
         const authError = document.getElementById('auth-error');
+        const appMessage = document.getElementById('app-message');
         const userDisplay = document.getElementById('user-display');
 
-        // 🔐 1. 新規アカウント作成
-        document.getElementById('signup-btn').addEventListener('click', () => {
-            const email = emailInput.value;
-            const password = passwordInput.value;
-            createUserWithEmailAndPassword(auth, email, password)
-                .then(() => { authError.classList.add('hidden'); })
-                .catch((error) => { showAuthError(error.message); });
+        const postTab = document.getElementById('post-tab');
+        const feedTab = document.getElementById('feed-tab');
+        const mypageTab = document.getElementById('mypage-tab');
+        const postView = document.getElementById('post-view');
+        const feedView = document.getElementById('feed-view');
+        const mypageView = document.getElementById('mypage-view');
+
+        const postStation = document.getElementById('post-station');
+        const feedStationFilter = document.getElementById('feed-station-filter');
+        const postCategory = document.getElementById('post-category');
+        const statusOptions = document.getElementById('status-options');
+        const selectedStatusLabel = document.getElementById('selected-status-label');
+        const commentInput = document.getElementById('comment-input');
+        const commentCount = document.getElementById('comment-count');
+        const submitReportBtn = document.getElementById('submit-report-btn');
+        const emojiOptions = document.getElementById('emoji-options');
+        const selectedEmojiLabel = document.getElementById('selected-emoji-label');
+
+        const lineId = 'osaka-loop';
+        const lineName = '大阪環状線';
+        const stations = [
+            { id: 'osaka', name: '大阪駅' },
+            { id: 'fukushima', name: '福島駅' },
+            { id: 'noda', name: '野田駅' },
+            { id: 'nishikujo', name: '西九条駅' },
+            { id: 'bentencho', name: '弁天町駅' },
+            { id: 'taisho', name: '大正駅' },
+            { id: 'ashiharabashi', name: '芦原橋駅' },
+            { id: 'imamiya', name: '今宮駅' },
+            { id: 'shinimamiya', name: '新今宮駅' },
+            { id: 'tennoji', name: '天王寺駅' },
+            { id: 'teradacho', name: '寺田町駅' },
+            { id: 'momodani', name: '桃谷駅' },
+            { id: 'tsuruhashi', name: '鶴橋駅' },
+            { id: 'tamatsukuri', name: '玉造駅' },
+            { id: 'morinomiya', name: '森ノ宮駅' },
+            { id: 'osakajokoen', name: '大阪城公園駅' },
+            { id: 'kyobashi', name: '京橋駅' },
+            { id: 'sakuranomiya', name: '桜ノ宮駅' },
+            { id: 'temma', name: '天満駅' }
+        ];
+        const stationIds = stations.map((station) => station.id);
+        const avatarEmojis = ['🚉', '🚅', '🧳', '🎫', '🐙', '🍙', '🌸', '⭐', '🍀', '🦊', '🐯', '🎧', '💎', '☕', '📍', '🌈', '🔥', '🛤️'];
+
+        let selectedStationId = 'osaka';
+        let currentUser = null;
+        let userProfile = { nickname: '', avatarEmoji: '🚉' };
+        let userHistory = [];
+        let feedReports = [];
+        let latestStatuses = {};
+        let selectedStatus = '';
+        let selectedAvatarEmoji = '🚉';
+        let unsubscribeLatestStatuses = null;
+        let unsubscribeUserReports = null;
+        let unsubscribeFeedReports = null;
+
+        const categories = ['ticket', 'locker', 'platform'];
+        const categoryMeta = {
+            ticket: { label: 'みどりの窓口', icon: '🎫', colorClass: 'text-green-700', bgClass: 'bg-green-50', borderClass: 'border-green-100' },
+            locker: { label: 'コインロッカー', icon: '🧳', colorClass: 'text-blue-700', bgClass: 'bg-blue-50', borderClass: 'border-blue-100' },
+            platform: { label: '駅ホーム', icon: '🚉', colorClass: 'text-orange-700', bgClass: 'bg-orange-50', borderClass: 'border-orange-100' }
+        };
+        const statusChoices = {
+            ticket: [
+                { label: '空いてる', value: '🟢 空いている (待ちなし)', className: 'bg-green-600 hover:bg-green-500' },
+                { label: 'やや混雑', value: '🟡 やや混雑 (15分待ち)', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '大混雑', value: '🔴 大混雑 (30分以上待ち)', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            locker: [
+                { label: '空きあり', value: '🟢 空きあり (余裕あり)', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '残りわずか', value: '🟡 残りわずか (少なめ)', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: 'ほぼ満杯', value: '🔴 ほぼ満杯 (空きなし)', className: 'bg-red-600 hover:bg-red-500' }
+            ],
+            platform: [
+                { label: '通常通り', value: '🟢 通常通り (混雑なし)', className: 'bg-green-600 hover:bg-green-500' },
+                { label: '人多め', value: '🟡 人多め (乗車待ち列あり)', className: 'bg-yellow-500 hover:bg-yellow-400' },
+                { label: '激混み', value: '🔴 激混み (遅延・入場規制等)', className: 'bg-red-600 hover:bg-red-500' }
+            ]
+        };
+
+        document.getElementById('google-login-btn').addEventListener('click', async () => {
+            try {
+                authError.classList.add('hidden');
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                console.error(error);
+                showAuthError(toJapaneseAuthError(error));
+            }
         });
 
-        // 🔓 2. ログイン
-        document.getElementById('login-btn').addEventListener('click', () => {
-            const email = emailInput.value;
-            const password = passwordInput.value;
-            signInWithEmailAndPassword(auth, email, password)
-                .then(() => { authError.classList.add('hidden'); })
-                .catch((error) => { showAuthError(error.message); });
-        });
+        document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
 
-        // 🚪 3. ログアウト
-        document.getElementById('logout-btn').addEventListener('click', () => {
-            signOut(auth);
-        });
+        onAuthStateChanged(auth, async (user) => {
+            stopFirestoreListeners();
+            currentUser = user;
+            userProfile = { nickname: '', avatarEmoji: '🚉' };
+            userHistory = [];
+            feedReports = [];
+            latestStatuses = {};
+            resetComposer();
 
-        // 👀 4. ログイン状態の監視
-        onAuthStateChanged(auth, (user) => {
             if (user) {
                 authSection.classList.add('hidden');
                 mainSection.classList.remove('hidden');
-                userDisplay.innerText = `${user.email} でログイン中`;
+                appMessage.classList.add('hidden');
+                renderStationOptions();
+
+                try {
+                    await loadUserProfile(user);
+                } catch (error) {
+                    console.error(error);
+                    showAppMessage(`プロフィールの読み込みに失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+                }
+
+                updateUserDisplay();
+                renderEmojiOptions();
+                resetLatestStatusView();
+                startFirestoreListeners();
+                renderComposerStatusOptions();
+                renderMyPage();
+                renderFeedList(feedReports);
+                switchView('post');
             } else {
                 authSection.classList.remove('hidden');
                 mainSection.classList.add('hidden');
-                emailInput.value = '';
-                passwordInput.value = '';
             }
         });
+
+        postTab.addEventListener('click', () => switchView('post'));
+        feedTab.addEventListener('click', () => switchView('feed'));
+        mypageTab.addEventListener('click', () => {
+            renderMyPage();
+            switchView('mypage');
+        });
+
+        postStation.addEventListener('change', () => {
+            selectedStationId = postStation.value;
+            latestStatuses = {};
+            resetLatestStatusView();
+            restartLatestStatusListener();
+        });
+
+        feedStationFilter.addEventListener('change', () => renderFeedList(feedReports));
+
+        postCategory.addEventListener('change', () => {
+            selectedStatus = '';
+            renderComposerStatusOptions();
+        });
+
+        commentInput.addEventListener('input', () => {
+            commentCount.innerText = `${commentInput.value.length}/160`;
+        });
+
+        submitReportBtn.addEventListener('click', submitReport);
+        document.getElementById('save-profile-btn').addEventListener('click', saveProfile);
+
+        document.getElementById('clear-history-btn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            const confirmed = window.confirm('Firestore上の自分の投稿履歴を削除しますか？\n※各駅の最新状況は残ります。');
+            if (!confirmed) return;
+
+            try {
+                showAppMessage('削除中...', 'info');
+                const userReportsQuery = query(
+                    collection(db, 'reports'),
+                    where('uid', '==', currentUser.uid)
+                );
+                const snapshot = await getDocs(userReportsQuery);
+                await Promise.all(snapshot.docs.map((reportDoc) => deleteDoc(reportDoc.ref)));
+                showAppMessage('自分の投稿履歴を削除しました。', 'success');
+            } catch (error) {
+                console.error(error);
+                showAppMessage(`履歴削除に失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            }
+        });
+
+        function startFirestoreListeners() {
+            listenLatestStatuses();
+            listenUserReports();
+            listenFeedReports();
+        }
+
+        function stopFirestoreListeners() {
+            if (unsubscribeLatestStatuses) {
+                unsubscribeLatestStatuses();
+                unsubscribeLatestStatuses = null;
+            }
+            if (unsubscribeUserReports) {
+                unsubscribeUserReports();
+                unsubscribeUserReports = null;
+            }
+            if (unsubscribeFeedReports) {
+                unsubscribeFeedReports();
+                unsubscribeFeedReports = null;
+            }
+        }
+
+        function restartLatestStatusListener() {
+            if (!currentUser) return;
+            if (unsubscribeLatestStatuses) {
+                unsubscribeLatestStatuses();
+                unsubscribeLatestStatuses = null;
+            }
+            listenLatestStatuses();
+        }
+
+        function listenLatestStatuses() {
+            const statusesRef = collection(db, 'stations', selectedStationId, 'statuses');
+            unsubscribeLatestStatuses = onSnapshot(statusesRef, (snapshot) => {
+                latestStatuses = {};
+                snapshot.forEach((statusDoc) => {
+                    latestStatuses[statusDoc.id] = statusDoc.data();
+                });
+                renderLatestStatuses();
+            }, (error) => {
+                console.error(error);
+                showAppMessage(`最新状況の読み込みに失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            });
+        }
+
+        function listenUserReports() {
+            const userReportsQuery = query(
+                collection(db, 'reports'),
+                where('uid', '==', currentUser.uid)
+            );
+            unsubscribeUserReports = onSnapshot(userReportsQuery, (snapshot) => {
+                userHistory = snapshot.docs
+                    .map((reportDoc) => ({ id: reportDoc.id, ...reportDoc.data() }))
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                renderMyPage();
+            }, (error) => {
+                console.error(error);
+                showAppMessage(`マイページの読み込みに失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            });
+        }
+
+        function listenFeedReports() {
+            const feedReportsQuery = query(
+                collection(db, 'reports'),
+                where('lineId', '==', lineId)
+            );
+            unsubscribeFeedReports = onSnapshot(feedReportsQuery, (snapshot) => {
+                feedReports = snapshot.docs
+                    .map((reportDoc) => ({ id: reportDoc.id, ...reportDoc.data() }))
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
+                    .slice(0, 60);
+                renderFeedList(feedReports);
+            }, (error) => {
+                console.error(error);
+                showAppMessage(`タイムラインの読み込みに失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            });
+        }
+
+        function renderComposerStatusOptions() {
+            const category = postCategory.value;
+            const choices = statusChoices[category] || [];
+            statusOptions.innerHTML = '';
+            selectedStatusLabel.innerText = selectedStatus || '未選択';
+
+            choices.forEach((choice) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `${choice.className} ${selectedStatus === choice.value ? 'status-selected' : ''} text-white text-xs font-black py-3 px-1 rounded-2xl transition`;
+                button.innerText = choice.label;
+                button.addEventListener('click', () => {
+                    selectedStatus = choice.value;
+                    selectedStatusLabel.innerText = selectedStatus;
+                    renderComposerStatusOptions();
+                });
+                statusOptions.appendChild(button);
+            });
+        }
+
+        async function submitReport() {
+            if (!currentUser) {
+                showAppMessage('ログインしてから投稿してください。', 'error');
+                return;
+            }
+
+            const selectedStation = getStationById(postStation.value);
+            const category = postCategory.value;
+            const meta = categoryMeta[category];
+            const comment = commentInput.value.trim();
+
+            if (!selectedStation) {
+                showAppMessage('投稿する駅を選んでください。', 'error');
+                return;
+            }
+            if (!meta) {
+                showAppMessage('投稿カテゴリを選んでください。', 'error');
+                return;
+            }
+            if (!selectedStatus) {
+                showAppMessage('混雑状況を選んでください。', 'error');
+                return;
+            }
+            if (!comment) {
+                const confirmed = window.confirm('コメントがありません。混雑状況だけで投稿しますか？');
+                if (!confirmed) return;
+            }
+
+            const nowMs = Date.now();
+            const authorName = getCurrentDisplayName();
+            const avatarEmoji = getCurrentAvatarEmoji();
+
+            try {
+                setSubmitState(true, 'Firestoreに保存中...');
+
+                const reportData = {
+                    uid: currentUser.uid,
+                    displayName: authorName,
+                    avatarEmoji,
+                    lineId,
+                    lineName,
+                    stationId: selectedStation.id,
+                    station: selectedStation.name,
+                    category,
+                    categoryLabel: meta.label,
+                    status: selectedStatus,
+                    comment,
+                    photoStatus: 'planned',
+                    createdAt: serverTimestamp(),
+                    createdAtMs: nowMs
+                };
+
+                const latestStatusData = {
+                    uid: currentUser.uid,
+                    displayName: authorName,
+                    avatarEmoji,
+                    lineId,
+                    lineName,
+                    stationId: selectedStation.id,
+                    station: selectedStation.name,
+                    category,
+                    categoryLabel: meta.label,
+                    status: selectedStatus,
+                    comment,
+                    photoStatus: 'planned',
+                    updatedAt: serverTimestamp(),
+                    updatedAtMs: nowMs
+                };
+
+                await Promise.all([
+                    addDoc(collection(db, 'reports'), reportData),
+                    setDoc(doc(db, 'stations', selectedStation.id, 'statuses', category), latestStatusData)
+                ]);
+
+                showAppMessage(`${selectedStation.name}のコメント・混雑状況を投稿しました！`, 'success');
+                resetComposer({ keepCategory: true });
+                feedStationFilter.value = selectedStation.id;
+                switchView('feed');
+            } catch (error) {
+                console.error(error);
+                showAppMessage(`投稿に失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            } finally {
+                setSubmitState(false, '投稿する');
+            }
+        }
+
+        function setSubmitState(disabled, label) {
+            submitReportBtn.disabled = disabled;
+            submitReportBtn.innerText = label;
+            submitReportBtn.classList.toggle('opacity-60', disabled);
+            submitReportBtn.classList.toggle('cursor-not-allowed', disabled);
+        }
+
+        function resetComposer(options = {}) {
+            selectedStatus = '';
+            commentInput.value = '';
+            commentCount.innerText = '0/160';
+            if (!options.keepCategory) postCategory.value = 'ticket';
+            renderComposerStatusOptions();
+        }
+
+        function renderLatestStatuses() {
+            const selectedStation = getStationById(selectedStationId);
+            document.getElementById('latest-station-title').innerText = `🚉 ${selectedStation?.name || '選択中の駅'}の最新状況`;
+            categories.forEach((cat) => {
+                const statusData = latestStatuses[cat];
+                const statusEl = document.getElementById(`status-${cat}`);
+                const timeEl = document.getElementById(`time-${cat}`);
+                const commentEl = document.getElementById(`latest-comment-${cat}`);
+
+                if (!statusData) {
+                    statusEl.innerText = 'データなし';
+                    timeEl.innerText = 'まだ投稿がありません';
+                    commentEl.innerText = '';
+                    commentEl.classList.add('hidden');
+                    return;
+                }
+
+                statusEl.innerText = statusData.status || 'データなし';
+                timeEl.innerText = `${formatRelativeTime(statusData.updatedAtMs || statusData.createdAtMs)}に更新`;
+
+                if (statusData.comment) {
+                    commentEl.innerText = `💬 ${statusData.comment}`;
+                    commentEl.classList.remove('hidden');
+                } else {
+                    commentEl.innerText = '';
+                    commentEl.classList.add('hidden');
+                }
+            });
+        }
+
+        function resetLatestStatusView() {
+            const selectedStation = getStationById(selectedStationId);
+            document.getElementById('latest-station-title').innerText = `🚉 ${selectedStation?.name || '選択中の駅'}の最新状況`;
+            categories.forEach((cat) => {
+                document.getElementById(`status-${cat}`).innerText = 'データなし';
+                document.getElementById(`time-${cat}`).innerText = 'Firestoreから読み込み中...';
+                document.getElementById(`latest-comment-${cat}`).innerText = '';
+                document.getElementById(`latest-comment-${cat}`).classList.add('hidden');
+            });
+        }
+
+        function renderMyPage() {
+            if (!currentUser) return;
+
+            const mypageName = getCurrentDisplayName();
+            const googleName = currentUser.displayName || 'Googleユーザー';
+            document.getElementById('mypage-avatar').innerText = getCurrentAvatarEmoji();
+            document.getElementById('mypage-email').innerText = `${mypageName} / ${currentUser.email || 'メール非公開'}`;
+            document.getElementById('nickname-input').value = userProfile.nickname || '';
+            document.getElementById('nickname-input').placeholder = googleName;
+            document.getElementById('total-posts').innerText = userHistory.length;
+            document.getElementById('today-posts').innerText = countTodayPosts(userHistory);
+            document.getElementById('last-post').innerText = userHistory.length ? formatRelativeTime(userHistory[0].createdAtMs) : 'なし';
+
+            selectedAvatarEmoji = getCurrentAvatarEmoji();
+            selectedEmojiLabel.innerText = selectedAvatarEmoji;
+            renderEmojiOptions();
+            renderCategoryBreakdown(userHistory);
+            renderStationBreakdown(userHistory);
+            renderHistoryList(userHistory);
+        }
+
+        function renderEmojiOptions() {
+            if (!emojiOptions) return;
+            emojiOptions.innerHTML = '';
+            avatarEmojis.forEach((emoji) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `${selectedAvatarEmoji === emoji ? 'emoji-selected' : ''} bg-white hover:bg-orange-50 border border-orange-100 rounded-2xl py-2 text-2xl transition`;
+                button.innerText = emoji;
+                button.addEventListener('click', () => {
+                    selectedAvatarEmoji = emoji;
+                    selectedEmojiLabel.innerText = emoji;
+                    renderEmojiOptions();
+                });
+                emojiOptions.appendChild(button);
+            });
+        }
+
+        function renderCategoryBreakdown(history) {
+            const breakdownEl = document.getElementById('category-breakdown');
+            breakdownEl.innerHTML = '';
+
+            categories.forEach((cat) => {
+                const meta = categoryMeta[cat];
+                const count = history.filter((item) => item.category === cat).length;
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between ${meta.bgClass} border ${meta.borderClass} rounded-2xl px-3 py-2.5`;
+                row.innerHTML = `
+                    <span class="text-sm font-bold text-slate-700">${escapeHTML(meta.icon)} ${escapeHTML(meta.label)}</span>
+                    <span class="text-sm font-black ${meta.colorClass}">${count}件</span>
+                `;
+                breakdownEl.appendChild(row);
+            });
+        }
+
+        function renderStationBreakdown(history) {
+            const breakdownEl = document.getElementById('station-breakdown');
+            breakdownEl.innerHTML = '';
+
+            if (history.length === 0) {
+                breakdownEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-3">まだ駅別データがありません</p>`;
+                return;
+            }
+
+            const stationCounts = stations
+                .map((station) => ({
+                    ...station,
+                    count: history.filter((item) => item.stationId === station.id).length
+                }))
+                .filter((station) => station.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5);
+
+            stationCounts.forEach((station, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-blue-50 border border-blue-100 rounded-2xl px-3 py-2.5';
+                row.innerHTML = `
+                    <span class="text-sm font-bold text-slate-700">${index + 1}. 🚉 ${escapeHTML(station.name)}</span>
+                    <span class="text-sm font-black text-[#004C97]">${station.count}件</span>
+                `;
+                breakdownEl.appendChild(row);
+            });
+        }
+
+        function renderHistoryList(history) {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+
+            if (history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center py-8 text-slate-500">
+                        <p class="text-3xl mb-2">📭</p>
+                        <p class="text-sm font-bold">まだ投稿履歴がありません</p>
+                        <p class="text-xs mt-1">投稿するとここに表示されます</p>
+                    </div>
+                `;
+                return;
+            }
+
+            history.slice(0, 30).forEach((item) => historyList.appendChild(createPostCard(item, { showAuthor: false })));
+        }
+
+        function renderFeedList(reports) {
+            const feedList = document.getElementById('feed-list');
+            feedList.innerHTML = '';
+
+            const filterValue = feedStationFilter.value || 'all';
+            const filteredReports = reports
+                .filter((item) => filterValue === 'all' || item.stationId === filterValue)
+                .slice(0, 30);
+
+            if (filteredReports.length === 0) {
+                const filterStation = filterValue === 'all' ? '大阪環状線' : getStationById(filterValue)?.name || '選択中の駅';
+                feedList.innerHTML = `
+                    <div class="w-card rounded-[1.75rem] p-6 text-center text-slate-500">
+                        <p class="text-3xl mb-2">🚉</p>
+                        <p class="text-sm font-bold">${escapeHTML(filterStation)}にはまだ投稿がありません</p>
+                        <p class="text-xs mt-1">最初の投稿をしてみよう</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredReports.forEach((item) => feedList.appendChild(createPostCard(item, { showAuthor: true })));
+        }
+
+        function createPostCard(item, options = {}) {
+            const meta = categoryMeta[item.category] || { icon: '📍', label: item.categoryLabel || '不明', colorClass: 'text-slate-700', bgClass: 'bg-slate-50', borderClass: 'border-slate-100' };
+            const card = document.createElement('article');
+            card.className = 'w-card rounded-[1.75rem] p-4';
+
+            const authorName = item.displayName || 'Googleユーザー';
+            const avatarEmoji = item.avatarEmoji || '🚉';
+            const commentHtml = item.comment
+                ? `<p class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">${escapeHTML(item.comment)}</p>`
+                : `<p class="text-sm text-slate-400">コメントなし</p>`;
+
+            card.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-orange-50 border border-orange-100 grid place-items-center text-2xl shrink-0">${escapeHTML(avatarEmoji)}</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-black text-slate-900 truncate">${escapeHTML(options.showAuthor ? authorName : item.station || getStationById(selectedStationId)?.name || '駅')}</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(item.station || getStationById(selectedStationId)?.name || '駅')} / ${escapeHTML(meta.icon)} ${escapeHTML(item.categoryLabel || meta.label)} ・ ${escapeHTML(formatRelativeTime(item.createdAtMs))}</p>
+                            </div>
+                            <span class="text-[10px] rounded-full orange-pill px-2 py-1 font-black">${escapeHTML(item.lineName || lineName)}</span>
+                        </div>
+                        <div class="mt-3 rounded-2xl ${meta.bgClass} border ${meta.borderClass} px-3 py-2">
+                            <p class="text-sm font-black ${meta.colorClass}">${escapeHTML(item.status || 'データなし')}</p>
+                        </div>
+                        <div class="mt-3">
+                            ${commentHtml}
+                        </div>
+                        <div class="mt-3 rounded-2xl border border-dashed border-blue-100 bg-blue-50/60 px-3 py-2">
+                            <p class="text-[11px] text-slate-500">📷 写真投稿は今後実装予定</p>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-3">${escapeHTML(formatDateTime(item.createdAtMs))}</p>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function renderStationOptions() {
+            const currentPostValue = postStation.value || selectedStationId;
+            postStation.innerHTML = stations
+                .map((station) => `<option value="${escapeAttribute(station.id)}">🚉 ${escapeHTML(station.name)}</option>`)
+                .join('');
+            postStation.value = stationIds.includes(currentPostValue) ? currentPostValue : selectedStationId;
+            selectedStationId = postStation.value;
+
+            const currentFeedValue = feedStationFilter.value || 'all';
+            feedStationFilter.innerHTML = `<option value="all">🟠 大阪環状線すべて</option>` + stations
+                .map((station) => `<option value="${escapeAttribute(station.id)}">🚉 ${escapeHTML(station.name)}</option>`)
+                .join('');
+            feedStationFilter.value = currentFeedValue === 'all' || stationIds.includes(currentFeedValue) ? currentFeedValue : 'all';
+            resetLatestStatusView();
+        }
+
+        function getStationById(id) {
+            return stations.find((station) => station.id === id) || stations[0];
+        }
+
+        function getCurrentDisplayName() {
+            return (userProfile.nickname || '').trim() || currentUser?.displayName || 'Googleユーザー';
+        }
+
+        function getCurrentAvatarEmoji() {
+            return userProfile.avatarEmoji || selectedAvatarEmoji || '🚉';
+        }
+
+        function updateUserDisplay() {
+            if (!currentUser) return;
+            userDisplay.innerText = `${getCurrentAvatarEmoji()} ${getCurrentDisplayName()} でログイン中`;
+        }
+
+        async function loadUserProfile(user) {
+            const profileRef = doc(db, 'users', user.uid);
+            const profileSnap = await getDoc(profileRef);
+            const defaultEmoji = avatarEmojis[Math.abs(hashString(user.uid)) % avatarEmojis.length] || '🚉';
+
+            if (profileSnap.exists()) {
+                userProfile = { nickname: '', avatarEmoji: defaultEmoji, ...profileSnap.data() };
+            } else {
+                userProfile = { nickname: '', avatarEmoji: defaultEmoji };
+                await setDoc(profileRef, {
+                    uid: user.uid,
+                    nickname: '',
+                    avatarEmoji: defaultEmoji,
+                    googleDisplayName: user.displayName || '',
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+            }
+            selectedAvatarEmoji = userProfile.avatarEmoji || defaultEmoji;
+        }
+
+        async function saveProfile() {
+            if (!currentUser) return;
+
+            const nicknameInput = document.getElementById('nickname-input');
+            const nickname = nicknameInput.value.trim();
+
+            if (nickname.length > 20) {
+                showProfileMessage('ニックネームは20文字以内にしてください。', 'error');
+                return;
+            }
+            if (!avatarEmojis.includes(selectedAvatarEmoji)) {
+                showProfileMessage('アイコンは一覧から選んでください。', 'error');
+                return;
+            }
+
+            try {
+                await setDoc(doc(db, 'users', currentUser.uid), {
+                    uid: currentUser.uid,
+                    nickname,
+                    avatarEmoji: selectedAvatarEmoji,
+                    googleDisplayName: currentUser.displayName || '',
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+
+                userProfile.nickname = nickname;
+                userProfile.avatarEmoji = selectedAvatarEmoji;
+                updateUserDisplay();
+                renderMyPage();
+                showProfileMessage('プロフィールを保存しました！', 'success');
+            } catch (error) {
+                console.error(error);
+                showProfileMessage(`保存に失敗しました: ${toJapaneseFirebaseError(error)}`, 'error');
+            }
+        }
+
+        function showProfileMessage(message, type) {
+            const profileMessage = document.getElementById('profile-message');
+            profileMessage.innerText = message;
+            profileMessage.className = `text-[11px] mt-2 font-black ${type === 'success' ? 'text-green-700' : 'text-red-600'}`;
+            profileMessage.classList.remove('hidden');
+            if (type === 'success') {
+                setTimeout(() => profileMessage.classList.add('hidden'), 2500);
+            }
+        }
+
+        function updateAllTimes() {
+            renderLatestStatuses();
+            if (currentUser && !mypageView.classList.contains('hidden')) renderMyPage();
+            if (currentUser && !feedView.classList.contains('hidden')) renderFeedList(feedReports);
+        }
+
+        function switchView(viewName) {
+            const isPost = viewName === 'post';
+            const isFeed = viewName === 'feed';
+            const isMypage = viewName === 'mypage';
+
+            postView.classList.toggle('hidden', !isPost);
+            feedView.classList.toggle('hidden', !isFeed);
+            mypageView.classList.toggle('hidden', !isMypage);
+
+            postTab.className = `${isPost ? 'tab-active' : 'tab-inactive'} rounded-xl py-2.5 text-sm font-black transition`;
+            feedTab.className = `${isFeed ? 'tab-active' : 'tab-inactive'} rounded-xl py-2.5 text-sm font-black transition`;
+            mypageTab.className = `${isMypage ? 'tab-active' : 'tab-inactive'} rounded-xl py-2.5 text-sm font-black transition`;
+        }
+
+        function countTodayPosts(history) {
+            const today = new Date();
+            return history.filter((item) => {
+                const date = new Date(Number(item.createdAtMs));
+                return date.getFullYear() === today.getFullYear()
+                    && date.getMonth() === today.getMonth()
+                    && date.getDate() === today.getDate();
+            }).length;
+        }
+
+        function formatRelativeTime(timestamp) {
+            if (!timestamp) return '日時不明';
+
+            const diffMs = Date.now() - Number(timestamp);
+            const diffMinutes = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMinutes / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffMinutes < 1) return 'たった今';
+            if (diffMinutes < 60) return `${diffMinutes}分前`;
+            if (diffHours < 24) return `${diffHours}時間前`;
+            return `${diffDays}日前`;
+        }
+
+        function formatDateTime(timestamp) {
+            if (!timestamp) return '日時不明';
+
+            return new Intl.DateTimeFormat('ja-JP', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(new Date(Number(timestamp)));
+        }
+
+        function hashString(value) {
+            return String(value).split('').reduce((hash, char) => {
+                return ((hash << 5) - hash) + char.charCodeAt(0);
+            }, 0);
+        }
 
         function showAuthError(message) {
-            authError.innerText = "エラー: " + message;
+            authError.innerText = `エラー: ${message}`;
             authError.classList.remove('hidden');
         }
-    </script>
 
-    <script>
-        // カテゴリリスト
-        const categories = ['ticket', 'locker', 'platform'];
+        function showAppMessage(message, type = 'info') {
+            appMessage.innerText = message;
+            appMessage.className = 'mt-3 text-xs rounded-2xl px-3 py-2 font-bold border';
 
-        // 初期表示の設定（ローカルストレージから読み込み）
-        categories.forEach(cat => {
-            const savedStatus = localStorage.getItem(`status_${cat}`);
-            if (savedStatus) {
-                document.getElementById(`status-${cat}`).innerText = savedStatus;
+            if (type === 'success') {
+                appMessage.classList.add('bg-green-50', 'text-green-700', 'border-green-200');
+            } else if (type === 'error') {
+                appMessage.classList.add('bg-red-50', 'text-red-600', 'border-red-200');
+            } else {
+                appMessage.classList.add('bg-blue-50', 'text-blue-700', 'border-blue-200');
             }
-        });
 
-        // 報告処理用の共通関数
-        function report(category, status) {
-            const now = new Date().getTime();
-            localStorage.setItem(`status_${category}`, status);
-            localStorage.setItem(`time_${category}`, now);
-            
-            document.getElementById(`status-${category}`).innerText = status;
-            updateTimeForCategory(category);
+            appMessage.classList.remove('hidden');
+
+            if (type === 'success') {
+                setTimeout(() => appMessage.classList.add('hidden'), 2500);
+            }
         }
 
-        // 時間更新用の共通関数
-        function updateTimeForCategory(category) {
-            const lastUpdateTime = localStorage.getItem(`time_${category}`);
-            if (!lastUpdateTime) return;
+        function toJapaneseAuthError(error) {
+            const code = error.code || '';
 
-            const now = new Date().getTime();
-            const diffMinutes = Math.floor((now - lastUpdateTime) / 60000);
-            const timeEl = document.getElementById(`time-${category}`);
-            
-            timeEl.innerText = diffMinutes === 0 ? "たった今更新" : `${diffMinutes}分前に更新`;
+            if (code.includes('auth/popup-closed-by-user')) return 'Googleログイン画面が閉じられました。もう一度試してください。';
+            if (code.includes('auth/popup-blocked')) return 'ポップアップがブロックされました。ブラウザのポップアップ許可を確認してください。';
+            if (code.includes('auth/unauthorized-domain')) return 'このドメインがFirebase Authenticationで許可されていません。Firebase Consoleの承認済みドメインを確認してください。';
+            if (code.includes('auth/account-exists-with-different-credential')) return '同じメールアドレスの別ログイン方式アカウントがすでに存在します。';
+            if (code.includes('auth/invalid-email')) return 'メールアドレスの形式が正しくありません。';
+            if (code.includes('auth/invalid-credential')) return 'Googleログインに失敗しました。もう一度試してください。';
+
+            return error.message || '認証エラーが発生しました。';
         }
 
-        // すべてのカテゴリの時間を更新
-        function updateAllTimes() {
-            categories.forEach(cat => updateTimeForCategory(cat));
+        function toJapaneseFirebaseError(error) {
+            const code = error.code || '';
+
+            if (code.includes('permission-denied')) return 'Firebaseのセキュリティルールで拒否されています。Firestore Rulesを確認してください。';
+            if (code.includes('unavailable')) return 'Firebaseに接続できません。通信環境を確認してください。';
+            if (code.includes('not-found')) return 'Firebaseのデータが見つかりません。';
+
+            return error.message || 'Firebaseエラーが発生しました。';
         }
 
-        // 10秒ごとに時間表示を更新
+        function escapeHTML(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        function escapeAttribute(value) {
+            return escapeHTML(value).replaceAll('`', '&#096;');
+        }
+
+        renderStationOptions();
+        renderComposerStatusOptions();
+        renderEmojiOptions();
         setInterval(updateAllTimes, 10000);
-        // 初回実行
-        updateAllTimes();
     </script>
 </body>
 </html>
